@@ -23,12 +23,50 @@ built-in **Scan & Pair** Web UI so you never touch a terminal.
 
 | Path | |
 | --- | --- |
-| `repository.yaml` | Add-on repository metadata |
-| `btaudio/` | The **Bluetooth Audio Bridge** add-on |
+| `repository.yaml` | Add-on repository metadata (HA reads this) |
+| `btaudio/config.yaml` | Add-on manifest: options, schema, permissions, ingress |
+| `btaudio/build.yaml` | Base image (`ghcr.io/hassio-addons/debian-base`) |
+| `btaudio/Dockerfile` | Image build (installs squeezelite, PulseAudio utils, bluez, python) |
+| `btaudio/run.sh` | Entry point: PulseAudio routing, headset connect, displays player, notifications |
+| `btaudio/panel.py` | Ingress Scan & Pair Web UI |
+| `btaudio/setname.py` | Sets the HA entity's friendly name to the headset's |
+| `btaudio/DOCS.md` | How it works, configuration, caveats |
+| `btaudio/CHANGELOG.md` | Version history |
 
-See [`btaudio/DOCS.md`](btaudio/DOCS.md) for how it works, configuration, and
-caveats, and [`btaudio/CHANGELOG.md`](btaudio/CHANGELOG.md) for version history.
+Everything needed to build is here — the Supervisor pulls the base image and apt
+packages at build time; there are no vendored binaries.
+
+## Building & installing
+
+**Normal install (recommended):** add this repo's URL (above) and click Install.
+The Supervisor builds the image from `btaudio/Dockerfile` + `btaudio/build.yaml`
+automatically — nothing to build by hand.
+
+**Local install / development (no GitHub):** copy the `btaudio/` folder into
+`/addons/` on the HA host (via the Samba or SSH add-on), then:
+
+```
+ha addons reload            # or: ha store reload   (pick up the new local add-on)
+```
+
+It appears under **Settings → Add-ons** as a local add-on; click **Install** and
+the Supervisor builds it. After editing files, `ha addons rebuild local_btaudio`;
+after changing `config.yaml` (manifest), bump `version:` and `ha addons update`.
+
+**Manual image build (just to test the build):**
+
+```
+docker build --build-arg BUILD_FROM=ghcr.io/hassio-addons/debian-base:9.3.0 \
+  -t btaudio ./btaudio
+```
+
+(It won't run standalone — it needs HA's `audio`/`host_dbus`/`ingress` wiring.)
+
+### Requirements
+Home Assistant **OS**, **amd64** (as published — change `arch`/base for others).
+Uses the built-in `hassio_audio` PulseAudio and host BlueZ. Enable the
+**Squeezelite / SlimProto** provider in Music Assistant to see the player.
 
 ## License
 
-MIT — do what you like, no warranty.
+[MIT](LICENSE) — do what you like, no warranty.
