@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.1
+
+- Connect/disconnect notifications are now driven by a dedicated 3s poll of
+  BlueZ's `Connected` flag (the old 8s sink-based check lagged PulseAudio and
+  missed normal off/on cycles).
+
 ## 3.3.0
 
 - App notifications: optional `notify_service` config option — pings that notify

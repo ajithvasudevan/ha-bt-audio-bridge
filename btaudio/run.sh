@@ -101,6 +101,29 @@ notify_ha() {  # $1 = message — push to the configured notify service
     bashio::log.info "notify: $1"
 }
 
+# Dedicated fast poller for connect/disconnect notifications: BlueZ's Connected
+# flag every 3s. (The main loop's 8s sink poll is too slow + lags PulseAudio, so
+# normal off/on cycles slip between samples.) Reads the effective MAC each pass
+# so it follows panel changes; the device's cached Name survives disconnects.
+notify_watcher() {
+    bashio::log.info "Connect/disconnect notifications: ${NOTIFY_SVC:-disabled}"
+    local prev="init" mac conn nm
+    while true; do
+        mac="$(effective_mac)"
+        if [[ -n "${mac}" ]] && bluetoothctl info "${mac}" 2>/dev/null | grep -q "Connected: yes"; then
+            conn=1
+        else
+            conn=0
+        fi
+        if [[ "${prev}" != "init" && "${conn}" != "${prev}" ]]; then
+            nm="$(dev_name "${mac}")"; [[ -z "${nm}" ]] && nm="BT Headset"
+            if [[ "${conn}" == "1" ]]; then notify_ha "${nm} connected"; else notify_ha "${nm} disconnected"; fi
+        fi
+        prev="${conn}"
+        sleep 3
+    done
+}
+
 # ---------------------------------------------------------------------------
 # Supervision loop: react to panel selection, keep everything healthy.
 # ---------------------------------------------------------------------------
@@ -108,7 +131,8 @@ last_mac="__init__"
 cur_name="BT Headset"
 we_paused=0
 last_connect_ts=0
-prev_sink_ok="init"
+notify_watcher &
+WATCHER_PID=$!
 while true; do
     mac="$(effective_mac)"
     if [[ "${mac}" != "${last_mac}" ]]; then
@@ -156,12 +180,8 @@ while true; do
             bashio::log.notice "Headset not connected — paused (audio had no output)."
         fi
     fi
-    # App notification on connect/disconnect (skip the first loop = baseline).
-    if [[ "${prev_sink_ok}" != "init" && "${sink_ok}" != "${prev_sink_ok}" ]]; then
-        if [[ "${sink_ok}" == "1" ]]; then notify_ha "${cur_name} connected"; else notify_ha "${cur_name} disconnected"; fi
-    fi
-    prev_sink_ok="${sink_ok}"
-    kill -0 "${SL_PID}"    2>/dev/null || start_squeezelite "${cur_name}"
-    kill -0 "${PANEL_PID}" 2>/dev/null || { python3 /panel.py & PANEL_PID=$!; }
+    kill -0 "${SL_PID}"      2>/dev/null || start_squeezelite "${cur_name}"
+    kill -0 "${PANEL_PID}"   2>/dev/null || { python3 /panel.py & PANEL_PID=$!; }
+    kill -0 "${WATCHER_PID}" 2>/dev/null || { notify_watcher & WATCHER_PID=$!; }
     sleep 8
 done
