@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.2
+
+- `notify_ha` now logs a **warning with the HTTP status** when a push fails
+  (e.g. a wrong/renamed `notify_service`) instead of silently swallowing it.
+
 ## 3.3.1
 
 - Connect/disconnect notifications are now driven by a dedicated 3s poll of

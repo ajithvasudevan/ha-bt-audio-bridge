@@ -1,5 +1,5 @@
 name: Bluetooth Audio Bridge
-version: "3.3.1"
+version: "3.3.2"
 slug: btaudio
 description: >-
   Play Music Assistant to a Bluetooth headset/speaker via HA's system PulseAudio.

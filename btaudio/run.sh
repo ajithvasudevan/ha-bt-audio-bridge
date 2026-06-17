@@ -97,8 +97,16 @@ pause_player()  { ha_api POST "services/media_player/media_pause" "{\"entity_id\
 resume_player() { ha_api POST "services/media_player/media_play"  "{\"entity_id\":\"${HA_ENTITY}\"}" >/dev/null; }
 notify_ha() {  # $1 = message — push to the configured notify service
     [[ -z "${NOTIFY_SVC}" ]] && return 0
-    ha_api POST "services/notify/${NOTIFY_SVC}" "{\"title\":\"Bluetooth Audio\",\"message\":\"$1\"}" >/dev/null 2>&1 || true
-    bashio::log.info "notify: $1"
+    local code
+    code="$(curl -s -m 8 -o /dev/null -w '%{http_code}' -X POST \
+        -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" -H "Content-Type: application/json" \
+        -d "{\"title\":\"Bluetooth Audio\",\"message\":\"$1\"}" \
+        "http://supervisor/core/api/services/notify/${NOTIFY_SVC}" 2>/dev/null || echo 000)"
+    if [[ "${code}" == 2* ]]; then
+        bashio::log.info "notify (${NOTIFY_SVC}): $1"
+    else
+        bashio::log.warning "notify FAILED (HTTP ${code}) to '${NOTIFY_SVC}' — check the notify_service name. msg: $1"
+    fi
 }
 
 # Dedicated fast poller for connect/disconnect notifications: BlueZ's Connected
