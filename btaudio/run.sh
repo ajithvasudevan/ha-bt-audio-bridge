@@ -5,6 +5,7 @@ set -e
 PLAYER_ID="02:00:00:00:b7:01"                 # stable squeezelite player id (not the headset)
 SEL_FILE="/data/selected_mac"                 # written by the Ingress panel
 HA_ENTITY="$(bashio::config 'ha_entity')"     # entity whose name follows the headset ('' disables)
+NOTIFY_SVC="$(bashio::config 'notify_service')" # notify.<svc> for connect/disconnect pings ('' disables)
 export PULSE_SERVER="${PULSE_SERVER:-unix:/run/audio/pulse.sock}"
 
 # ---------------------------------------------------------------------------
@@ -94,6 +95,11 @@ player_state() {
 }
 pause_player()  { ha_api POST "services/media_player/media_pause" "{\"entity_id\":\"${HA_ENTITY}\"}" >/dev/null; }
 resume_player() { ha_api POST "services/media_player/media_play"  "{\"entity_id\":\"${HA_ENTITY}\"}" >/dev/null; }
+notify_ha() {  # $1 = message — push to the configured notify service
+    [[ -z "${NOTIFY_SVC}" ]] && return 0
+    ha_api POST "services/notify/${NOTIFY_SVC}" "{\"title\":\"Bluetooth Audio\",\"message\":\"$1\"}" >/dev/null 2>&1 || true
+    bashio::log.info "notify: $1"
+}
 
 # ---------------------------------------------------------------------------
 # Supervision loop: react to panel selection, keep everything healthy.
@@ -102,6 +108,7 @@ last_mac="__init__"
 cur_name="BT Headset"
 we_paused=0
 last_connect_ts=0
+prev_sink_ok="init"
 while true; do
     mac="$(effective_mac)"
     if [[ "${mac}" != "${last_mac}" ]]; then
@@ -137,14 +144,23 @@ while true; do
     fi
 
     if select_sink "${mac}"; then
+        sink_ok=1
         if [[ -n "${HA_ENTITY}" && "${we_paused}" == "1" ]]; then
             resume_player; we_paused=0
             bashio::log.info "Headset reconnected — resumed playback."
         fi
-    elif [[ -n "${HA_ENTITY}" && "$(player_state)" == "playing" ]]; then
-        pause_player; we_paused=1
-        bashio::log.notice "Headset not connected — paused (audio had no output)."
+    else
+        sink_ok=0
+        if [[ -n "${HA_ENTITY}" && "$(player_state)" == "playing" ]]; then
+            pause_player; we_paused=1
+            bashio::log.notice "Headset not connected — paused (audio had no output)."
+        fi
     fi
+    # App notification on connect/disconnect (skip the first loop = baseline).
+    if [[ "${prev_sink_ok}" != "init" && "${sink_ok}" != "${prev_sink_ok}" ]]; then
+        if [[ "${sink_ok}" == "1" ]]; then notify_ha "${cur_name} connected"; else notify_ha "${cur_name} disconnected"; fi
+    fi
+    prev_sink_ok="${sink_ok}"
     kill -0 "${SL_PID}"    2>/dev/null || start_squeezelite "${cur_name}"
     kill -0 "${PANEL_PID}" 2>/dev/null || { python3 /panel.py & PANEL_PID=$!; }
     sleep 8

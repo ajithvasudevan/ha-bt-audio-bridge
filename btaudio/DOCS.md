@@ -35,6 +35,7 @@ at a time (A2DP is 1:1).
 | --- | --- |
 | `headset_mac` | Usually blank — the Web UI manages it. Blank = auto-detect the connected A2DP headset. |
 | `ha_entity` | The `media_player` entity to (a) rename after the headset's Bluetooth name and (b) auto-pause when the headset disconnects. Leave **blank** to disable that HA integration and just play audio. |
+| `notify_service` | Notify service (no `notify.` prefix, e.g. `mobile_app_phone`) pinged when the headset connects/disconnects. Blank = no notifications. |
 
 ### Friendly name follows the headset
 When `ha_entity` is set, the add-on sets that entity's **registry name override**

@@ -1,5 +1,5 @@
 name: Bluetooth Audio Bridge
-version: "3.1.0"
+version: "3.3.0"
 slug: btaudio
 description: >-
   Play Music Assistant to a Bluetooth headset/speaker via HA's system PulseAudio.
@@ -27,6 +27,7 @@ panel_title: BT Audio
 options:
   headset_mac: ""
   ha_entity: "media_player.ma_bt_speaker"
+  notify_service: ""
 schema:
   # Usually left blank — the Web UI manages it; blank = auto-detect the connected
   # A2DP headset.
@@ -34,3 +35,6 @@ schema:
   # media_player entity to rename after the headset + pause when it disconnects.
   # Leave blank to disable that HA integration and just play audio.
   ha_entity: "str?"
+  # notify service (without the 'notify.' prefix, e.g. mobile_app_phone) to ping
+  # when the headset connects/disconnects. Blank = no notifications.
+  notify_service: "str?"

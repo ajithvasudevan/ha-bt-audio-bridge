@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.0
+
+- App notifications: optional `notify_service` config option — pings that notify
+  service (e.g. a mobile app) when the headset connects/disconnects.
+
+(3.2.0 was an experimental AVRCP-hardware-button build; not supported on headless
+BlueZ and not released.)
+
 ## 3.1.0
 
 - First standalone-repository release.
