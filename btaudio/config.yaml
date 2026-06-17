@@ -1,0 +1,36 @@
+name: Bluetooth Audio Bridge
+version: "3.1.0"
+slug: btaudio
+description: >-
+  Play Music Assistant to a Bluetooth headset/speaker via HA's system PulseAudio.
+  Scan, pair and switch headsets from the add-on's own Web UI.
+url: "https://github.com/ajithvasudevan/ha-bt-audio-bridge"
+arch:
+  - amd64
+init: false
+boot: manual
+startup: application
+# System PulseAudio (hassio_audio) already owns the Bluetooth A2DP stack and
+# exposes a paired headset as a sink — we play into it.
+audio: true
+# Host D-Bus: bluetoothctl (scan / pair / connect) talks to the host's org.bluez.
+host_dbus: true
+# squeezelite uses SlimProto LAN discovery + streaming to reach Music Assistant.
+host_network: true
+# Core API access: set the headset entity's friendly-name override (setname.py).
+homeassistant_api: true
+# Web UI (Scan & Pair panel) served by the add-on.
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:bluetooth-audio
+panel_title: BT Audio
+options:
+  headset_mac: ""
+  ha_entity: "media_player.ma_bt_speaker"
+schema:
+  # Usually left blank — the Web UI manages it; blank = auto-detect the connected
+  # A2DP headset.
+  headset_mac: "str?"
+  # media_player entity to rename after the headset + pause when it disconnects.
+  # Leave blank to disable that HA integration and just play audio.
+  ha_entity: "str?"
